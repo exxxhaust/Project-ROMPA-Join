@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>PROJECT ROMPA · Подключение</title>
+<style>
+:root{color-scheme:dark;font:17px/1.5 system-ui;background:#111416;color:#fff}
+main{width:min(27rem,calc(100% - 2rem));margin:clamp(2rem,12vh,7rem) auto;padding:1.5rem;box-sizing:border-box;background:#1a1e21;border-radius:1rem}
+b{color:#56e592}h1{font-size:1.6rem;line-height:1.2}
+a,button{display:block;width:100%;box-sizing:border-box;text-align:center;padding:.75rem;border:0;border-radius:.75rem;background:#49df8f;color:#061a0d;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.secondary{margin-top:.7rem;background:#272e32;color:#e5f5ec}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+[hidden]{display:none}
+code{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main><b>PROJECT ROMPA</b><h1>Вход на сервер</h1>
+<p id="note">Откройте свежую ссылку подключения из Discord. Адрес сервера передаётся после знака #.</p>
+<section id="links" hidden>
+<p>Сервер: <code id="server"></code></p>
+<a id="launch">Открыть игровую сессию Steam</a>
+<a class="secondary" id="direct">Запустить Garry’s Mod напрямую</a>
+<p>Если окно Steam не открылось, нажмите кнопку ещё раз и подтвердите запуск Steam в браузере.</p>
+<details><summary>Подключиться вручную</summary><p>Вставьте в консоль Garry’s Mod: <code id="command"></code></p></details>
+</section>
+<noscript><p>Для открытия ссылки включите JavaScript и повторите попытку.</p></noscript>
+</main>
+<script>
+(() => {
+  const links = document.getElementById('links');
+  const launch = document.getElementById('launch');
+  const direct = document.getElementById('direct');
+  const note = document.getElementById('note');
+  function serverFromHash(hash) {
+    let target;
+    try { target = decodeURIComponent(hash.slice(1)); } catch { return null; }
+    const match = /^([a-z0-9.-]{1,253}):([0-9]{1,5})$/i.exec(target);
+    if (!match || +match[2] < 1 || +match[2] > 65535) return null;
+    const host = match[1].toLowerCase();
+    if (/^[0-9.]+$/.test(host)) {
+      const octets = host.split('.');
+      if (octets.length !== 4 || octets.some(n => !/^(0|[1-9][0-9]{0,2})$/.test(n) || +n > 255)) return null;
+    } else if (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(host)) {
+      return null;
+    }
+    return host + ':' + Number(match[2]);
+  }
+  function show() {
+    const server = serverFromHash(location.hash);
+    note.hidden = Boolean(server);
+    links.hidden = !server;
+    if (!server) {
+      launch.removeAttribute('href');
+      direct.removeAttribute('href');
+      return;
+    }
+    document.getElementById('server').textContent = server;
+    document.getElementById('command').textContent = 'connect ' + server;
+    launch.href = 'steam://connect/' + server;
+    direct.href = 'steam://run/4000//+connect%20' + server + '/';
+  }
+  // An explicit click works in browsers that block automatic external-protocol launches.
+  addEventListener('hashchange', show);
+  show();
+})();
+</script>
+</body>
+</html>
